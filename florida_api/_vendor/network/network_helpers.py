@@ -284,6 +284,9 @@ def connect(countries=["United States"], wait=True, save_ip=True, timeout=12, ma
 
 
 def reset_vpn(pool=None,wait=True,countries=["United States"],save_ip=True):
+    if os.getenv("PROXY_URL", "").strip():
+        print("🌐 [Proxy] PROXY_URL configured — skipping NordVPN reset (rotating proxy handles IP rotation).")
+        return
     if pool:
         time.sleep(2)
         while pool.is_any_downloading():

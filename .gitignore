@@ -20,3 +20,7 @@ venv/
 *.sqlite
 *.sqlite3
 /.local-push-git/
+uc_driver.exe
+~$*.docx
+florida_api/_vendor/browser/screenshots/
+/string/

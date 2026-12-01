@@ -446,7 +446,7 @@ def human_type_helper(element, text, typing_speed_range=(0.04, 0.12), max_retrie
 
             current_value = element.get_attribute("value")
             if verify:
-                if current_value.strip() == text.strip():
+                if (current_value or "").strip() == text.strip():
                     return
                 else:
                     print(f"🔁 Retry {attempt}: Typed '{current_value}', expected '{text}'")

@@ -6,6 +6,7 @@ FastAPI application exposing synchronous Florida court scraping as a clean HTTP 
 
 from __future__ import annotations
 
+import threading
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -64,14 +65,29 @@ def scrape_florida_case(request: ScrapeRequest):
             detail=str(val_err),
         )
 
-    return run_florida_scrape(
-        case_id=request.case_id,
-        county=request.county,
-        output_dir=request.output_dir,
-        headless=request.headless,
-        custom_keywords=request.custom_keywords,
-        custom_unwanted=request.custom_unwanted,
-    )
+    result_box: dict = {}
+    error_box: list = []
+
+    def _run_in_clean_thread() -> None:
+        try:
+            result_box["data"] = run_florida_scrape(
+                case_id=request.case_id,
+                county=request.county,
+                output_dir=request.output_dir,
+                headless=request.headless,
+                custom_keywords=request.custom_keywords,
+                custom_unwanted=request.custom_unwanted,
+            )
+        except Exception as exc:
+            error_box.append(exc)
+
+    thread = threading.Thread(target=_run_in_clean_thread, daemon=True)
+    thread.start()
+    thread.join()
+
+    if error_box:
+        raise error_box[0]
+    return result_box["data"]
 
 
 def start_server():

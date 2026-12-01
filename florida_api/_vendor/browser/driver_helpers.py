@@ -145,12 +145,23 @@ def setup_driver(headless_mode):
             dark = random.choice([True, False])
             incog = random.choice([True, False])
             is_headless = _resolve_headless_mode(headless_mode)
+            proxy_url = os.getenv("PROXY_URL", "").strip()
+            sb_proxy = None
+            if proxy_url:
+                from urllib.parse import urlparse
+                parsed = urlparse(proxy_url)
+                if parsed.hostname:
+                    host_port = f"{parsed.hostname}:{parsed.port}" if parsed.port else parsed.hostname
+                    if parsed.username and parsed.password:
+                        sb_proxy = f"{parsed.username}:{parsed.password}@{host_port}"
+                    else:
+                        sb_proxy = host_port
             if is_headless:
                 ua = UserAgent()
                 random_user_agent = ua.random
                 
                 print(f"headless {dark} {incog} {random_user_agent}")
-                driver = Driver(uc_cdp=True, uc=True, external_pdf=True, headless=True, agent=random_user_agent, dark_mode=dark, incognito=incog)
+                driver = Driver(uc_cdp=True, uc=True, external_pdf=True, headless=True, agent=random_user_agent, dark_mode=dark, incognito=incog, proxy=sb_proxy)
                 attach_web_monitor(driver)
                 break
             else:
@@ -158,7 +169,7 @@ def setup_driver(headless_mode):
                 random_user_agent = ua.random
                 
                 print(f"headed {dark} {incog} {random_user_agent}")
-                driver = Driver(uc_cdp=True, uc=True, external_pdf=True, agent=random_user_agent, dark_mode=dark, incognito=incog)
+                driver = Driver(uc_cdp=True, uc=True, external_pdf=True, agent=random_user_agent, dark_mode=dark, incognito=incog, proxy=sb_proxy)
                 attach_web_monitor(driver)
                 break
 

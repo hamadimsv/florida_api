@@ -232,6 +232,12 @@ class ScraplingElement:
 
     def get_attribute(self, name: str) -> Optional[str]:
         try:
+            if name == "value":
+                prop_val = self._locator.evaluate(
+                    "el => ('value' in el && el.value !== undefined && el.value !== null) ? String(el.value) : el.getAttribute('value')"
+                )
+                if prop_val is not None:
+                    return prop_val
             val = self._locator.get_attribute(name)
             if val is not None:
                 return val
@@ -512,6 +518,7 @@ class ScraplingDriver:
         external_pdf: bool = True,
         user_data_dir: Optional[str] = None,
         files_dir: Optional[str] = None,
+        proxy: Optional[str] = None,
         **kwargs,
     ):
         _ensure_patchright()
@@ -522,6 +529,7 @@ class ScraplingDriver:
         self.stealth = stealth
         self.external_pdf = external_pdf
         self.user_data_dir = user_data_dir
+        self.proxy = proxy if proxy is not None else os.getenv("PROXY_URL", "").strip() or None
         target_dir = download_dir or files_dir or os.path.join(os.getcwd(), "downloads")
         self.files_dir: str = target_dir
         self.download_dir: str = target_dir
@@ -553,6 +561,7 @@ class ScraplingDriver:
         association for the current thread before launching, then restores it.
         """
         import asyncio
+        import threading
         from patchright.sync_api import sync_playwright
 
         # Detach this thread from any inherited asyncio event loop so that
@@ -564,6 +573,8 @@ class ScraplingDriver:
         # sufficient for the patchright guard.
         try:
             asyncio.set_event_loop(None)
+            if threading.current_thread() is not threading.main_thread():
+                asyncio._set_running_loop(None)
         except Exception:
             pass
 
@@ -698,10 +709,25 @@ class ScraplingDriver:
         else:
             _sec_ch_ua = '"Google Chrome";v="131", "Chromium";v="131", "Not_A Brand";v="24"'
 
+        proxy_cfg = None
+        if self.proxy:
+            from urllib.parse import urlparse
+            parsed = urlparse(self.proxy)
+            if parsed.scheme and parsed.hostname:
+                server = f"{parsed.scheme}://{parsed.hostname}"
+                if parsed.port:
+                    server = f"{server}:{parsed.port}"
+                proxy_cfg = {"server": server}
+                if parsed.username:
+                    proxy_cfg["username"] = parsed.username
+                if parsed.password:
+                    proxy_cfg["password"] = parsed.password
+
         self._context = self._playwright.chromium.launch_persistent_context(
             user_data_dir=profile_dir,
             executable_path=executable,
             headless=self.headless,
+            proxy=proxy_cfg,
             args=launch_args,
             ignore_default_args=harmful_args if self.stealth else None,
             accept_downloads=True,

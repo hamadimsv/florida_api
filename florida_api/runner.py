@@ -105,6 +105,7 @@ def run_florida_scrape(
     )
 
     driver = None
+    driver_pool = None
     block_records: Dict[str, str] = {}
 
     def on_status_change(cid: str, block_name: str, status: BlockStatus):
@@ -114,7 +115,12 @@ def run_florida_scrape(
     try:
         logger.info(f"Starting scrape for Case={case_id_clean}, County={county_name} (key={canonical_key})")
         driver = create_driver(county_cfg, headless=headless)
-        driver_pool = DummyDriverPool(driver)
+        driver_pool = DummyDriverPool(
+            driver,
+            config=county_cfg,
+            headless=headless,
+            files_dir=str(files_dir),
+        )
 
         # Set driver download directory
         try:
@@ -193,4 +199,5 @@ def run_florida_scrape(
             "error": err_msg,
         }
     finally:
-        close_driver(driver)
+        active_driver = driver_pool.driver if driver_pool is not None else driver
+        close_driver(active_driver)

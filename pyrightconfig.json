@@ -1,0 +1,9 @@
+{
+  "venvPath": "../Court-Scraper",
+  "venv": ".venv",
+  "extraPaths": [
+    ".",
+    "florida_api",
+    "florida_api/_vendor"
+  ]
+}
